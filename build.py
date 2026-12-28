@@ -15,6 +15,11 @@ import subprocess
 import tarfile
 import urllib.request
 
+def error(msg):
+    print(f"\n\033[41m{msg}\033[0m\n")
+    sys.exit(1)
+
+
 # Environment checks
 if not sys.version_info >= (3, 8):
     error("Requires Python 3.8+")
@@ -60,11 +65,6 @@ def read_magisk_ondk_version(magisk_dir: Path):
     error("Cannot determine ondk_version from Magisk sources")
 
 
-def error(str):
-    print(f"\n\033[41m{str}\033[0m\n")
-    sys.exit(1)
-
-
 def mv(source, target):
     try:
         shutil.move(source, target)
@@ -99,7 +99,10 @@ def rm_on_error(func, path, _):
 
 
 def rm_rf(path):
-    shutil.rmtree(path, ignore_errors=True, onerror=rm_on_error)
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, ignore_errors=True, onexc=rm_on_error)
+    else:
+        shutil.rmtree(path, ignore_errors=True, onerror=rm_on_error)
 
 
 def mkdir(path, mode=0o755):

@@ -23,15 +23,15 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: main
 
       - name: Setup Python3
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
-          python-version: "3.8.x"
+          python-version: "3.15"
 
       - name: Setup ndk and start build
         run: |
@@ -83,7 +83,7 @@ jobs:
           git push origin "HEAD:$TARGET_BRANCH"
 
       - name: Upload output to GH-Release
-        uses: ncipollo/release-action@v1
+        uses: ncipollo/release-action@v1.21.0
         with:
           artifacts: "native/out/arm64-v8a/magiskboot,native/out/arm64-v8a/magiskpolicy"
           name: "magisk_bins-${{ env.MAGISK_VERSION }}-${{ env.DATE }}"
