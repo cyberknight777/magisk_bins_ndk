@@ -148,6 +148,8 @@ def sed_i(originStr, targetStr, file):
 LOCALDIR = op.realpath(".")
 cpu_count = multiprocessing.cpu_count()
 os_name = platform.system().lower()
+raw_arch = platform.machine().lower()
+arch_name = {"arm64": "aarch64", "amd64": "x86_64"}.get(raw_arch, raw_arch)
 release = True
 
 # Common constants
@@ -337,7 +339,7 @@ def clean_build_src():
 
 def setup_ndk():
     ondk_version = config["ondkVersion"]
-    url = f"https://github.com/topjohnwu/ondk/releases/download/{ondk_version}/ondk-{ondk_version}-{os_name}.tar.xz"
+    url = f"https://github.com/topjohnwu/ondk/releases/download/{ondk_version}/ondk-{ondk_version}-{os_name}-{arch_name}.tar.xz"
     ndk_archive = url.split("/")[-1]
     ondk_path = Path(LOCALDIR, f"ondk-{ondk_version}")
 
@@ -362,8 +364,9 @@ def setup_ndk():
             else:
                 tar.extractall(LOCALDIR)
 
-    rm_rf(ndk_root)
-    mv(ondk_path, ndk_root)
+    if op.exists(ondk_path):
+        rm_rf(ndk_root)
+        mv(ondk_path, ndk_root)
 
 
 def collect_ndk_build():
@@ -392,6 +395,17 @@ def run_ndk_build(cmds: list):
 def run_cargo(cmds):
     env = os.environ.copy()
     env["PATH"] = f'{rust_bin}{os.pathsep}{env["PATH"]}'
+    rust_lib = str(ndk_root / "toolchains" / "rust" / "lib")
+    if os_name == "darwin":
+        cur = env.get("DYLD_FALLBACK_LIBRARY_PATH")
+        env["DYLD_FALLBACK_LIBRARY_PATH"] = (
+            f"{rust_lib}{os.pathsep}{cur}" if cur else rust_lib
+        )
+    elif os_name == "linux":
+        cur = env.get("LD_LIBRARY_PATH")
+        env["LD_LIBRARY_PATH"] = (
+            f"{rust_lib}{os.pathsep}{cur}" if cur else rust_lib
+        )
     env["CARGO_BUILD_RUSTC"] = str(rust_bin / f"rustc{EXE_EXT}")
     env["CARGO_BUILD_RUSTFLAGS"] = f"-Z threads={min(8, cpu_count)}"
     return execv([cargo, *cmds], env)
