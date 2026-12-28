@@ -246,7 +246,7 @@ def build_rust_src(targets: set):
     os.chdir(native_root / "src")
 
     # Start building the build commands
-    cmds = ["build", "-p", ""]
+    cmds = ["build", "--lib"]
     if release:
         cmds.append("-r")
         profile = "release"
@@ -258,8 +258,7 @@ def build_rust_src(targets: set):
         cmds.append(triple)
 
     for tgt in targets:
-        cmds[2] = tgt
-        proc = run_cargo(cmds)
+        proc = run_cargo([*cmds, "-p", tgt])
         if proc.returncode != 0:
             error("Build rust src failed!")
 
